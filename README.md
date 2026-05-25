@@ -1,4 +1,4 @@
-
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -208,6 +208,30 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 /* SYNC BANNER */
 .sync-banner { display: none; background: var(--accent); color: #000; text-align: center; padding: 7px; font-size: 12px; font-weight: 600; }
 
+/* MAINTENANCE & REVISION ALERTS */
+.alert-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+.alert-bar.critico  { background: var(--critico-dim);   border: 1px solid rgba(255,68,68,0.3);  color: var(--critico); }
+.alert-bar.urgente  { background: var(--urgente-dim);   border: 1px solid rgba(255,140,0,0.3);  color: var(--urgente); }
+.alert-bar.ok       { background: var(--preventivo-dim);border: 1px solid rgba(68,204,136,0.3); color: var(--preventivo); }
+.km-progress-wrap { margin: 8px 0; }
+.km-progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; font-family: 'DM Mono', monospace; }
+.km-progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.km-progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+.rev-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 14px; }
+.rev-card.vencida  { border-color: rgba(255,68,68,0.4);  background: var(--critico-dim); }
+.rev-card.proxima  { border-color: rgba(255,140,0,0.4);  background: var(--urgente-dim); }
+.rev-card.vigente  { border-color: rgba(68,204,136,0.3); }
+.rev-icon { font-size: 24px; flex-shrink: 0; margin-top: 2px; }
+.rev-info { flex: 1; }
+.rev-title { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+.rev-vehicle { font-size: 12px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+.rev-date { font-size: 13px; margin-top: 4px; }
+.rev-days { font-size: 11px; margin-top: 2px; }
+.mant-log { background: var(--surface2); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.mant-log-left { flex: 1; }
+.mant-log-date { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); }
+.mant-log-km   { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); }
+
 /* RESPONSIVE */
 @media (max-width: 600px) {
   .stats-grid { grid-template-columns: 1fr 1fr; }
@@ -219,6 +243,83 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 </style>
 </head>
 <body>
+
+<!-- ADD MAINTENANCE MODAL -->
+<div class="overlay hidden" id="overlay-mant">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="mant-modal-title">Registrar mantenimiento</h2>
+      <button class="modal-close" onclick="closeModal('overlay-mant')">✕</button>
+    </div>
+    <div class="fg"><label>Vehículo</label>
+      <select id="m-vehiculo"><option value="">Seleccionar vehículo...</option></select>
+    </div>
+    <div class="fg"><label>Tipo de mantenimiento</label>
+      <select id="m-tipo">
+        <option value="Aceite y filtros">Aceite y filtros</option>
+        <option value="Frenos">Frenos</option>
+        <option value="Llantas">Llantas</option>
+        <option value="Transmisión">Transmisión</option>
+        <option value="Motor">Motor</option>
+        <option value="Eléctrico">Eléctrico</option>
+        <option value="Suspensión">Suspensión</option>
+        <option value="Enfriamiento">Enfriamiento</option>
+        <option value="Preventivo general">Preventivo general</option>
+        <option value="Otro">Otro</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div class="fg"><label>Km al momento del servicio</label><input type="number" id="m-km-actual" placeholder="0"></div>
+      <div class="fg"><label>Próximo servicio (km)</label><input type="number" id="m-km-proximo" placeholder="0"></div>
+    </div>
+    <div class="grid2">
+      <div class="fg"><label>Fecha del servicio</label><input type="date" id="m-fecha"></div>
+      <div class="fg"><label>Costo (L)</label><input type="number" id="m-costo" placeholder="0.00" step="0.01"></div>
+    </div>
+    <div class="fg"><label>Taller / Mecánico</label><input type="text" id="m-taller" placeholder="Ej: Taller Hernández..."></div>
+    <div class="fg" style="margin-bottom:1.25rem"><label>Observaciones</label>
+      <textarea id="m-obs" placeholder="Detalles del servicio realizado..."></textarea>
+    </div>
+    <input type="hidden" id="m-edit-id">
+    <button class="btn-primary" onclick="saveMant()">Guardar mantenimiento</button>
+  </div>
+</div>
+
+<!-- ADD REVISION MODAL -->
+<div class="overlay hidden" id="overlay-rev">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="rev-modal-title">Registrar revisión</h2>
+      <button class="modal-close" onclick="closeModal('overlay-rev')">✕</button>
+    </div>
+    <div class="fg"><label>Vehículo</label>
+      <select id="r-vehiculo"><option value="">Seleccionar vehículo...</option></select>
+    </div>
+    <div class="fg"><label>Tipo de revisión / documento</label>
+      <select id="r-tipo">
+        <option value="Revisión técnica">Revisión técnica</option>
+        <option value="SOAT / Seguro">SOAT / Seguro</option>
+        <option value="Circulación / Matrícula">Circulación / Matrícula</option>
+        <option value="Inspección de frenos">Inspección de frenos</option>
+        <option value="Revisión de gases">Revisión de gases</option>
+        <option value="Licencia de operación">Licencia de operación</option>
+        <option value="Otro">Otro</option>
+      </select>
+    </div>
+    <div class="grid2">
+      <div class="fg"><label>Fecha de emisión</label><input type="date" id="r-fecha-emision"></div>
+      <div class="fg"><label>Fecha de vencimiento</label><input type="date" id="r-fecha-vence"></div>
+    </div>
+    <div class="fg"><label>No. de documento / referencia</label>
+      <input type="text" id="r-numero" placeholder="Ej: 2024-00123">
+    </div>
+    <div class="fg" style="margin-bottom:1.25rem"><label>Notas</label>
+      <textarea id="r-notas" placeholder="Observaciones, lugar de revisión..."></textarea>
+    </div>
+    <input type="hidden" id="r-edit-id">
+    <button class="btn-primary" onclick="saveRev()">Guardar revisión</button>
+  </div>
+</div>
 
 <!-- PIN MODAL -->
 <div class="overlay hidden" id="overlay-pin">
@@ -360,6 +461,8 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
   <div class="nav-item active" onclick="goTo('dashboard')" id="nav-dashboard">📊 Panel</div>
   <div class="nav-item" onclick="goTo('vehiculos')" id="nav-vehiculos">🚗 Vehículos</div>
   <div class="nav-item" onclick="goTo('prioridades')" id="nav-prioridades">⚠️ Prioridades <span class="nav-badge" id="critico-badge" style="display:none">0</span></div>
+  <div class="nav-item" onclick="goTo('mantenimientos')" id="nav-mantenimientos">🔧 Mantenimientos <span class="nav-badge" id="mant-badge" style="display:none;background:var(--urgente)">!</span></div>
+  <div class="nav-item" onclick="goTo('revisiones')" id="nav-revisiones">📋 Revisiones <span class="nav-badge" id="rev-badge" style="display:none">!</span></div>
   <div class="nav-item admin-nav" onclick="goTo('configuracion')" id="nav-configuracion" style="display:none">⚙️ Config</div>
 </div>
 
@@ -415,6 +518,32 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
     <div class="priority-list" id="priority-list"></div>
   </div>
 
+  <!-- MANTENIMIENTOS -->
+  <div class="section" id="sec-mantenimientos">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:10px">
+      <div>
+        <h1 style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800">Mantenimientos</h1>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:3px">Registro de servicios y alertas por kilometraje</p>
+      </div>
+      <div id="mant-admin-btns"></div>
+    </div>
+    <div id="mant-alerts" style="margin-bottom:1.25rem"></div>
+    <div id="mant-list"></div>
+  </div>
+
+  <!-- REVISIONES -->
+  <div class="section" id="sec-revisiones">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:10px">
+      <div>
+        <h1 style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800">Revisiones Vehiculares</h1>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:3px">Control de vencimientos y documentos</p>
+      </div>
+      <div id="rev-admin-btns"></div>
+    </div>
+    <div id="rev-alerts" style="margin-bottom:1.25rem"></div>
+    <div id="rev-list"></div>
+  </div>
+
   <!-- VEHICLE DETAIL -->
   <div class="section" id="sec-detail">
     <div style="margin-bottom:1rem">
@@ -453,6 +582,8 @@ const DEFAULT_SHEET  = 'https://docs.google.com/spreadsheets/d/1tZiAT8Xtfomgzu8n
 // ── STATE ─────────────────────────────────────────────
 const S = {
   vehicles: [], issues: [], quotes: [],
+  maintenances: [],  // { id, vehicleId, tipo, kmActual, kmProximo, fecha, costo, taller, obs }
+  revisions: [],     // { id, vehicleId, tipo, fechaEmision, fechaVence, numero, notas }
   isAdmin: false,
   scriptUrl: '', sheetUrl: '',
   currentVehicleId: null,
@@ -509,9 +640,11 @@ function init() {
   if (cfgSheet)  cfgSheet.value  = S.sheetUrl;
 
   // Load from localStorage or seed initial data
-  try { S.vehicles = JSON.parse(localStorage.getItem('mant_vehicles') || 'null') || []; } catch(e) { S.vehicles = []; }
-  try { S.issues   = JSON.parse(localStorage.getItem('mant_issues')   || 'null') || []; } catch(e) { S.issues = []; }
-  try { S.quotes   = JSON.parse(localStorage.getItem('mant_quotes')   || 'null') || []; } catch(e) { S.quotes = []; }
+  try { S.vehicles     = JSON.parse(localStorage.getItem('mant_vehicles')     || 'null') || []; } catch(e) { S.vehicles = []; }
+  try { S.issues       = JSON.parse(localStorage.getItem('mant_issues')       || 'null') || []; } catch(e) { S.issues = []; }
+  try { S.quotes       = JSON.parse(localStorage.getItem('mant_quotes')       || 'null') || []; } catch(e) { S.quotes = []; }
+  try { S.maintenances = JSON.parse(localStorage.getItem('mant_maintenances') || 'null') || []; } catch(e) { S.maintenances = []; }
+  try { S.revisions    = JSON.parse(localStorage.getItem('mant_revisions')    || 'null') || []; } catch(e) { S.revisions = []; }
 
   if (S.vehicles.length === 0) { S.vehicles = INITIAL_VEHICLES; S.issues = INITIAL_ISSUES; persist(); }
 
@@ -525,9 +658,11 @@ function init() {
 }
 
 function persist() {
-  localStorage.setItem('mant_vehicles', JSON.stringify(S.vehicles));
-  localStorage.setItem('mant_issues',   JSON.stringify(S.issues));
-  localStorage.setItem('mant_quotes',   JSON.stringify(S.quotes));
+  localStorage.setItem('mant_vehicles',     JSON.stringify(S.vehicles));
+  localStorage.setItem('mant_issues',       JSON.stringify(S.issues));
+  localStorage.setItem('mant_quotes',       JSON.stringify(S.quotes));
+  localStorage.setItem('mant_maintenances', JSON.stringify(S.maintenances));
+  localStorage.setItem('mant_revisions',    JSON.stringify(S.revisions));
 }
 
 function saveConfig() {
@@ -543,11 +678,14 @@ function applyRole() {
   document.getElementById('admin-pill').style.display  = a ? 'none' : 'flex';
   document.getElementById('admin-badge').style.display = a ? 'flex' : 'none';
   document.querySelectorAll('.admin-nav').forEach(el => el.style.display = a ? '' : 'none');
-  // Admin action buttons
   const aa = document.getElementById('admin-actions');
   if (aa) aa.style.display = a ? 'flex' : 'none';
   const va = document.getElementById('veh-admin-actions');
   if (va) va.innerHTML = a ? '<button class="btn-sm accent" onclick="openAddVehicle()">+ Vehículo</button>' : '';
+  const ma = document.getElementById('mant-admin-btns');
+  if (ma) ma.innerHTML = a ? '<button class="btn-sm accent" onclick="openAddMant()">+ Registrar mantenimiento</button>' : '';
+  const ra = document.getElementById('rev-admin-btns');
+  if (ra) ra.innerHTML = a ? '<button class="btn-sm accent" onclick="openAddRev()">+ Agregar revisión</button>' : '';
 }
 
 // ── PIN ───────────────────────────────────────────────
@@ -585,9 +723,11 @@ function goTo(sec) {
   document.getElementById('sec-'+sec).classList.add('active');
   const nav = document.getElementById('nav-'+sec);
   if (nav) nav.classList.add('active');
-  if (sec === 'vehiculos')    renderVehicles();
-  if (sec === 'prioridades')  renderPriorities();
-  if (sec === 'dashboard')    renderDashboard();
+  if (sec === 'vehiculos')      renderVehicles();
+  if (sec === 'prioridades')    renderPriorities();
+  if (sec === 'dashboard')      renderDashboard();
+  if (sec === 'mantenimientos') renderMantenimientos();
+  if (sec === 'revisiones')     renderRevisiones();
 }
 
 // ── DASHBOARD ─────────────────────────────────────────
@@ -614,6 +754,59 @@ function renderDashboard() {
   // Show admin actions
   const aa = document.getElementById('admin-actions');
   if (aa) aa.style.display = S.isAdmin ? 'flex' : 'none';
+
+  // Update maintenance & revision badges
+  updateNavBadges();
+}
+
+function updateNavBadges() {
+  // Maintenance: vehicles where kmActual >= kmProximo - 1000
+  const mantAlerts = getMantAlerts();
+  const mb = document.getElementById('mant-badge');
+  mb.textContent = mantAlerts.length;
+  mb.style.display = mantAlerts.length > 0 ? 'inline' : 'none';
+
+  // Revisions: expired or within 30 days
+  const revAlerts = getRevAlerts();
+  const rb = document.getElementById('rev-badge');
+  rb.textContent = revAlerts.length;
+  rb.style.display = revAlerts.length > 0 ? 'inline' : 'none';
+}
+
+// Returns latest maintenance per vehicle
+function getLatestMant(vehicleId) {
+  return S.maintenances
+    .filter(m => m.vehicleId === vehicleId)
+    .sort((a,b) => Number(b.kmActual)-Number(a.kmActual))[0] || null;
+}
+
+function getMantAlerts() {
+  // For each vehicle that has a next km set, check if current km is near
+  const alerts = [];
+  S.vehicles.forEach(v => {
+    const latest = getLatestMant(v.id);
+    if (!latest || !latest.kmProximo) return;
+    const kmActual   = Number(v.km) || 0;
+    const kmProximo  = Number(latest.kmProximo);
+    const diff = kmProximo - kmActual;
+    if (diff <= 1000) alerts.push({ vehicle: v, latest, diff });
+  });
+  return alerts;
+}
+
+function getRevAlerts() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const alerts = [];
+  S.revisions.forEach(r => {
+    if (!r.fechaVence) return;
+    const vence = new Date(r.fechaVence); vence.setHours(0,0,0,0);
+    const diff = Math.round((vence - today) / (1000*60*60*24));
+    if (diff <= 30) {
+      const v = S.vehicles.find(x => x.id === r.vehicleId);
+      alerts.push({ rev: r, vehicle: v, daysLeft: diff });
+    }
+  });
+  return alerts.sort((a,b) => a.daysLeft - b.daysLeft);
 }
 
 function vehicleCardHTML(v, clickable = true) {
@@ -1006,6 +1199,300 @@ function saveVehicle() {
   toast('✅ Vehículo guardado');
 }
 
+// ── MANTENIMIENTOS ───────────────────────────────────
+function populateMantVehicleSelect() {
+  ['m-vehiculo','r-vehiculo'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    while (sel.options.length > 1) sel.remove(1);
+    S.vehicles.forEach(v => sel.add(new Option(`${v.name} (${v.plate||'sin placa'})`, v.id)));
+  });
+}
+
+function renderMantenimientos() {
+  populateMantVehicleSelect();
+  const adminBtns = document.getElementById('mant-admin-btns');
+  if (adminBtns) adminBtns.innerHTML = S.isAdmin
+    ? '<button class="btn-sm accent" onclick="openAddMant()">+ Registrar mantenimiento</button>' : '';
+
+  // Alerts section
+  const alertsEl = document.getElementById('mant-alerts');
+  const alerts = getMantAlerts();
+  if (alerts.length) {
+    alertsEl.innerHTML = alerts.map(a => {
+      const cls   = a.diff <= 0 ? 'critico' : 'urgente';
+      const msg   = a.diff <= 0
+        ? `⚠️ ${a.vehicle.name} (${a.vehicle.plate}) — VENCIDO por ${Math.abs(a.diff).toLocaleString()} km`
+        : `🔔 ${a.vehicle.name} (${a.vehicle.plate}) — Próximo servicio en ${a.diff.toLocaleString()} km`;
+      return `<div class="alert-bar ${cls}">${msg} · Tipo: ${a.latest.tipo}</div>`;
+    }).join('');
+  } else {
+    alertsEl.innerHTML = `<div class="alert-bar ok">✅ Todos los vehículos al día en mantenimiento</div>`;
+  }
+
+  // Group by vehicle
+  const listEl = document.getElementById('mant-list');
+  if (!S.maintenances.length) {
+    listEl.innerHTML = '<div class="empty"><div class="eico">🔧</div><p>No hay registros de mantenimiento.<br>Presiona "+ Registrar mantenimiento" para comenzar.</p></div>';
+    return;
+  }
+
+  const byVehicle = {};
+  S.maintenances.forEach(m => {
+    if (!byVehicle[m.vehicleId]) byVehicle[m.vehicleId] = [];
+    byVehicle[m.vehicleId].push(m);
+  });
+
+  listEl.innerHTML = Object.entries(byVehicle).map(([vid, mants]) => {
+    const v = S.vehicles.find(x => x.id === vid);
+    if (!v) return '';
+    const sorted = [...mants].sort((a,b) => Number(b.kmActual)-Number(a.kmActual));
+    const latest = sorted[0];
+    const kmActual  = Number(v.km) || 0;
+    const kmProximo = Number(latest.kmProximo) || 0;
+    const pct = kmProximo > 0 ? Math.min(100, Math.round((kmActual / kmProximo) * 100)) : 0;
+    const fillColor = pct >= 100 ? 'var(--critico)' : pct >= 85 ? 'var(--urgente)' : 'var(--preventivo)';
+
+    const logsHTML = sorted.map(m => `
+      <div class="mant-log">
+        <div class="mant-log-left">
+          <div style="font-weight:500">${m.tipo}</div>
+          <div class="mant-log-date">${m.fecha||''}${m.taller?' · '+m.taller:''}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="mant-log-km">${Number(m.kmActual||0).toLocaleString()} km</div>
+          ${m.costo ? `<div style="font-size:11px;color:var(--text-muted)">L ${Number(m.costo).toLocaleString()}</div>` : ''}
+          ${S.isAdmin ? `<button class="btn-sm danger" onclick="deleteMant('${m.id}')" style="padding:3px 8px;font-size:10px">✕</button>` : ''}
+        </div>
+      </div>`).join('');
+
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700">${typeIcon(v.type)} ${v.name}</div>
+          <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text-muted)">${v.plate||'sin placa'} · ${kmActual.toLocaleString()} km actuales</div>
+        </div>
+        ${S.isAdmin ? `<button class="btn-sm accent" onclick="openAddMant('${v.id}')" style="font-size:11px;padding:5px 10px">+ Servicio</button>` : ''}
+      </div>
+      ${kmProximo > 0 ? `
+        <div class="km-progress-wrap">
+          <div class="km-progress-label">
+            <span>Último: ${Number(latest.kmActual||0).toLocaleString()} km</span>
+            <span>Próximo: ${kmProximo.toLocaleString()} km (${pct}%)</span>
+          </div>
+          <div class="km-progress-bar"><div class="km-progress-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+        </div>` : ''}
+      <div style="margin-top:10px">${logsHTML}</div>
+    </div>`;
+  }).join('');
+}
+
+function openAddMant(preVehicleId = '') {
+  if (!S.isAdmin) { showPinModal(); return; }
+  populateMantVehicleSelect();
+  document.getElementById('mant-modal-title').textContent = 'Registrar mantenimiento';
+  document.getElementById('m-vehiculo').value   = preVehicleId || S.currentVehicleId || '';
+  document.getElementById('m-tipo').value       = 'Aceite y filtros';
+  document.getElementById('m-km-actual').value  = '';
+  document.getElementById('m-km-proximo').value = '';
+  document.getElementById('m-fecha').value      = new Date().toISOString().slice(0,10);
+  document.getElementById('m-costo').value      = '';
+  document.getElementById('m-taller').value     = '';
+  document.getElementById('m-obs').value        = '';
+  document.getElementById('m-edit-id').value    = '';
+  document.getElementById('overlay-mant').classList.remove('hidden');
+}
+
+function saveMant() {
+  const vid = document.getElementById('m-vehiculo').value;
+  const km  = document.getElementById('m-km-actual').value;
+  if (!vid) { toast('⚠️ Selecciona un vehículo'); return; }
+  if (!km)  { toast('⚠️ Ingresa el kilometraje actual'); return; }
+
+  const editId = document.getElementById('m-edit-id').value;
+  const mdata = {
+    vehicleId:  vid,
+    tipo:       document.getElementById('m-tipo').value,
+    kmActual:   Number(km),
+    kmProximo:  Number(document.getElementById('m-km-proximo').value) || 0,
+    fecha:      document.getElementById('m-fecha').value,
+    costo:      parseFloat(document.getElementById('m-costo').value) || 0,
+    taller:     document.getElementById('m-taller').value,
+    obs:        document.getElementById('m-obs').value
+  };
+
+  if (editId) {
+    const idx = S.maintenances.findIndex(m => m.id === editId);
+    if (idx !== -1) S.maintenances[idx] = { ...S.maintenances[idx], ...mdata };
+  } else {
+    S.maintenances.push({ id: uid(), ...mdata });
+  }
+
+  // Update vehicle's current km if higher
+  const v = S.vehicles.find(x => x.id === vid);
+  if (v && Number(km) > Number(v.km || 0)) { v.km = Number(km); }
+
+  persist();
+  apiPost({ action: 'saveMaintenances', maintenances: S.maintenances });
+  closeModal('overlay-mant');
+  renderMantenimientos();
+  updateNavBadges();
+  toast('✅ Mantenimiento registrado');
+}
+
+function deleteMant(id) {
+  if (!confirm('¿Eliminar este registro de mantenimiento?')) return;
+  S.maintenances = S.maintenances.filter(m => m.id !== id);
+  persist();
+  apiPost({ action: 'saveMaintenances', maintenances: S.maintenances });
+  renderMantenimientos();
+  toast('Registro eliminado');
+}
+
+// ── REVISIONES ────────────────────────────────────────
+function renderRevisiones() {
+  populateMantVehicleSelect();
+  const adminBtns = document.getElementById('rev-admin-btns');
+  if (adminBtns) adminBtns.innerHTML = S.isAdmin
+    ? '<button class="btn-sm accent" onclick="openAddRev()">+ Agregar revisión</button>' : '';
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const alerts = getRevAlerts();
+
+  // Alerts banner
+  const alertsEl = document.getElementById('rev-alerts');
+  if (alerts.length) {
+    alertsEl.innerHTML = alerts.map(a => {
+      const cls = a.daysLeft <= 0 ? 'critico' : 'urgente';
+      const msg = a.daysLeft <= 0
+        ? `⚠️ ${a.vehicle?.name||'Vehículo'} — ${a.rev.tipo} VENCIDA hace ${Math.abs(a.daysLeft)} días`
+        : `🔔 ${a.vehicle?.name||'Vehículo'} — ${a.rev.tipo} vence en ${a.daysLeft} días`;
+      return `<div class="alert-bar ${cls}">${msg}</div>`;
+    }).join('');
+  } else {
+    alertsEl.innerHTML = `<div class="alert-bar ok">✅ Todas las revisiones vigentes</div>`;
+  }
+
+  const listEl = document.getElementById('rev-list');
+  if (!S.revisions.length) {
+    listEl.innerHTML = '<div class="empty"><div class="eico">📋</div><p>No hay revisiones registradas.<br>Presiona "+ Agregar revisión" para comenzar.</p></div>';
+    return;
+  }
+
+  const REV_ICONS = {
+    'Revisión técnica':'🔍','SOAT / Seguro':'🛡️','Circulación / Matrícula':'📄',
+    'Inspección de frenos':'🛑','Revisión de gases':'💨','Licencia de operación':'📜','Otro':'📋'
+  };
+
+  // Sort: vencidas first, then by days left
+  const sorted = [...S.revisions].sort((a,b) => {
+    const da = a.fechaVence ? new Date(a.fechaVence) : new Date('2099-01-01');
+    const db = b.fechaVence ? new Date(b.fechaVence) : new Date('2099-01-01');
+    return da - db;
+  });
+
+  listEl.innerHTML = sorted.map(r => {
+    const v = S.vehicles.find(x => x.id === r.vehicleId);
+    const vence = r.fechaVence ? new Date(r.fechaVence) : null;
+    vence && vence.setHours(0,0,0,0);
+    const daysLeft = vence ? Math.round((vence - today) / (1000*60*60*24)) : null;
+    const cls = daysLeft === null ? 'vigente' : daysLeft <= 0 ? 'vencida' : daysLeft <= 30 ? 'proxima' : 'vigente';
+    const daysLabel = daysLeft === null ? '' : daysLeft <= 0
+      ? `<div class="rev-days" style="color:var(--critico);font-weight:600">Vencida hace ${Math.abs(daysLeft)} días</div>`
+      : daysLeft <= 30
+        ? `<div class="rev-days" style="color:var(--urgente);font-weight:600">Vence en ${daysLeft} días</div>`
+        : `<div class="rev-days" style="color:var(--preventivo)">Vigente — ${daysLeft} días restantes</div>`;
+
+    return `<div class="rev-card ${cls}">
+      <div class="rev-icon">${REV_ICONS[r.tipo]||'📋'}</div>
+      <div class="rev-info">
+        <div class="rev-title">${r.tipo}</div>
+        <div class="rev-vehicle">${v?v.name:''} · ${v?v.plate:''}${r.numero?' · #'+r.numero:''}</div>
+        <div class="rev-date" style="color:var(--text-muted)">
+          ${r.fechaEmision?'Emisión: '+r.fechaEmision:''} 
+          ${r.fechaVence?'· Vence: '+r.fechaVence:''}
+        </div>
+        ${daysLabel}
+        ${r.notas?`<div style="font-size:12px;color:var(--text-faint);margin-top:4px">${r.notas}</div>`:''}
+      </div>
+      ${S.isAdmin ? `<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+        <button class="btn-sm edit" onclick="openEditRev('${r.id}')" style="font-size:11px;padding:4px 10px">✏️</button>
+        <button class="btn-sm danger" onclick="deleteRev('${r.id}')" style="font-size:11px;padding:4px 10px">🗑️</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function openAddRev(preVehicleId = '') {
+  if (!S.isAdmin) { showPinModal(); return; }
+  populateMantVehicleSelect();
+  document.getElementById('rev-modal-title').textContent = 'Registrar revisión';
+  document.getElementById('r-vehiculo').value      = preVehicleId || '';
+  document.getElementById('r-tipo').value          = 'Revisión técnica';
+  document.getElementById('r-fecha-emision').value = new Date().toISOString().slice(0,10);
+  document.getElementById('r-fecha-vence').value   = '';
+  document.getElementById('r-numero').value        = '';
+  document.getElementById('r-notas').value         = '';
+  document.getElementById('r-edit-id').value       = '';
+  document.getElementById('overlay-rev').classList.remove('hidden');
+}
+
+function openEditRev(id) {
+  const r = S.revisions.find(x => x.id === id);
+  if (!r) return;
+  populateMantVehicleSelect();
+  document.getElementById('rev-modal-title').textContent  = 'Editar revisión';
+  document.getElementById('r-vehiculo').value      = r.vehicleId;
+  document.getElementById('r-tipo').value          = r.tipo;
+  document.getElementById('r-fecha-emision').value = r.fechaEmision || '';
+  document.getElementById('r-fecha-vence').value   = r.fechaVence   || '';
+  document.getElementById('r-numero').value        = r.numero       || '';
+  document.getElementById('r-notas').value         = r.notas        || '';
+  document.getElementById('r-edit-id').value       = id;
+  document.getElementById('overlay-rev').classList.remove('hidden');
+}
+
+function saveRev() {
+  const vid   = document.getElementById('r-vehiculo').value;
+  const vence = document.getElementById('r-fecha-vence').value;
+  if (!vid)   { toast('⚠️ Selecciona un vehículo'); return; }
+  if (!vence) { toast('⚠️ Ingresa la fecha de vencimiento'); return; }
+
+  const editId = document.getElementById('r-edit-id').value;
+  const rdata = {
+    vehicleId:    vid,
+    tipo:         document.getElementById('r-tipo').value,
+    fechaEmision: document.getElementById('r-fecha-emision').value,
+    fechaVence:   vence,
+    numero:       document.getElementById('r-numero').value,
+    notas:        document.getElementById('r-notas').value
+  };
+
+  if (editId) {
+    const idx = S.revisions.findIndex(r => r.id === editId);
+    if (idx !== -1) S.revisions[idx] = { ...S.revisions[idx], ...rdata };
+  } else {
+    S.revisions.push({ id: uid(), ...rdata });
+  }
+
+  persist();
+  apiPost({ action: 'saveRevisions', revisions: S.revisions });
+  closeModal('overlay-rev');
+  renderRevisiones();
+  updateNavBadges();
+  toast('✅ Revisión guardada');
+}
+
+function deleteRev(id) {
+  if (!confirm('¿Eliminar esta revisión?')) return;
+  S.revisions = S.revisions.filter(r => r.id !== id);
+  persist();
+  apiPost({ action: 'saveRevisions', revisions: S.revisions });
+  renderRevisiones();
+  updateNavBadges();
+  toast('Revisión eliminada');
+}
+
 // ── SYNC ─────────────────────────────────────────────
 async function apiPost(data) {
   if (!S.scriptUrl) return;
@@ -1018,15 +1505,19 @@ async function syncAll(silent = false) {
   if (!sheetId) { if(!silent) toast('⚠️ URL de Sheet inválida'); return; }
   if (!silent) { document.getElementById('sync-banner').style.display='block'; }
   try {
-    const [rv, ri, rq] = await Promise.all([
+    const [rv, ri, rq, rm, rr] = await Promise.all([
       fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=Vehiculos_Mant`),
       fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=Diagnosticos`),
-      fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=Cotizaciones`)
+      fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=Cotizaciones`),
+      fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=Mantenimientos`),
+      fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=Revisiones`)
     ]);
-    if (rv.ok) { const t=await rv.text(); const d=parseCSVMant(t,'vehicles'); if(d.length) S.vehicles=d; }
-    if (ri.ok) { const t=await ri.text(); const d=parseCSVMant(t,'issues');   if(d.length) S.issues=d; }
-    if (rq.ok) { const t=await rq.text(); const d=parseCSVMant(t,'quotes');   if(d.length) S.quotes=d; }
-    persist(); renderDashboard(); populateVehicleSelect();
+    if (rv.ok) { const t=await rv.text(); const d=parseCSVMant(t,'vehicles');     if(d.length) S.vehicles=d; }
+    if (ri.ok) { const t=await ri.text(); const d=parseCSVMant(t,'issues');       if(d.length) S.issues=d; }
+    if (rq.ok) { const t=await rq.text(); const d=parseCSVMant(t,'quotes');       if(d.length) S.quotes=d; }
+    if (rm.ok) { const t=await rm.text(); const d=parseCSVMant(t,'maintenances'); if(d.length) S.maintenances=d; }
+    if (rr.ok) { const t=await rr.text(); const d=parseCSVMant(t,'revisions');    if(d.length) S.revisions=d; }
+    persist(); renderDashboard(); populateVehicleSelect(); updateNavBadges();
     if(!silent) toast('✅ Datos sincronizados');
   } catch(e) { if(!silent) toast('⚠️ Error al sincronizar'); }
   document.getElementById('sync-banner').style.display='none';
@@ -1041,9 +1532,11 @@ function parseCSVMant(text, type) {
     f.push(cur.trim());
     const clean = f.map(v => v.replace(/^"|"$/g,''));
     if (!clean[0]) return null;
-    if (type==='vehicles') return { id:clean[0],name:clean[1],plate:clean[2],year:clean[3],type:clean[4],color:clean[5],km:clean[6],kmNext:clean[7],obs:clean[8] };
-    if (type==='issues')   return { id:clean[0],vehicleId:clean[1],title:clean[2],urgency:clean[3],desc:clean[4],status:clean[5],fecha:clean[6],taller:clean[7],km:clean[8],fechaResolucion:clean[9] };
-    if (type==='quotes')   return { id:clean[0],issueId:clean[1],parte:clean[2],precio:clean[3],status:clean[4],proveedor:clean[5] };
+    if (type==='vehicles')     return { id:clean[0],name:clean[1],plate:clean[2],year:clean[3],type:clean[4],color:clean[5],km:clean[6],kmNext:clean[7],obs:clean[8] };
+    if (type==='issues')       return { id:clean[0],vehicleId:clean[1],title:clean[2],urgency:clean[3],desc:clean[4],status:clean[5],fecha:clean[6],taller:clean[7],km:clean[8],fechaResolucion:clean[9] };
+    if (type==='quotes')       return { id:clean[0],issueId:clean[1],parte:clean[2],precio:clean[3],status:clean[4],proveedor:clean[5] };
+    if (type==='maintenances') return { id:clean[0],vehicleId:clean[1],tipo:clean[2],kmActual:clean[3],kmProximo:clean[4],fecha:clean[5],costo:clean[6],taller:clean[7],obs:clean[8] };
+    if (type==='revisions')    return { id:clean[0],vehicleId:clean[1],tipo:clean[2],fechaEmision:clean[3],fechaVence:clean[4],numero:clean[5],notas:clean[6] };
     return null;
   }).filter(Boolean);
 }
